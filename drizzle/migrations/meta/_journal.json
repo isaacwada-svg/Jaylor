@@ -15,6 +15,13 @@
       "when": 1792248969277,
       "tag": "0001_add_utm_source_to_analytics_events",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798351584423,
+      "tag": "0002_create_public_blog_posts",
+      "breakpoints": true
     }
   ]
 }

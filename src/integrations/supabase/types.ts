@@ -728,6 +728,61 @@ export type Database = {
           },
         ]
       }
+      blog_posts: {
+        Row: {
+          body_markdown: string
+          category: string | null
+          cover_image_url: string | null
+          created_at: string
+          created_by: string | null
+          excerpt: string
+          id: string
+          meta_description: string | null
+          meta_title: string | null
+          published_at: string | null
+          slug: string | null
+          status: string
+          tags: string[]
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          body_markdown?: string
+          category?: string | null
+          cover_image_url?: string | null
+          created_at?: string
+          created_by?: string | null
+          excerpt?: string
+          id?: string
+          meta_description?: string | null
+          meta_title?: string | null
+          published_at?: string | null
+          slug?: string | null
+          status?: string
+          tags?: string[]
+          title?: string
+          updated_at?: string
+        }
+        Update: {
+          body_markdown?: string
+          category?: string | null
+          cover_image_url?: string | null
+          created_at?: string
+          created_by?: string | null
+          excerpt?: string
+          id?: string
+          meta_description?: string | null
+          meta_title?: string | null
+          published_at?: string | null
+          slug?: string | null
+          status?: string
+          tags?: string[]
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       calendar_event_defs: {
         Row: {
           default_enabled: boolean
@@ -6364,6 +6419,10 @@ export type Database = {
       book_fitting_via_link: {
         Args: { p_starts_at: string; p_token: string }
         Returns: Json
+      }
+      can_manage_blog_posts: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
       }
       can_use_feature: {
         Args: { _feature: string; _store_id: string }
