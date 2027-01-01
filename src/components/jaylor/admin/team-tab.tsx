@@ -16,11 +16,37 @@ import {
 import { getErrorMessage } from "@/lib/utils";
 import { rpcAdmin } from "@/components/jaylor/admin/shared";
 
+export type TeamRole =
+  | "super_admin"
+  | "admin"
+  | "support"
+  | "growth_admin"
+  | "sales_rep"
+  | "customer_success"
+  | "partnership_manager"
+  | "academy_admin";
+
+type AssignableRole = Exclude<TeamRole, "super_admin">;
+
+/** Display labels only -- the stored role values are unchanged so existing
+ *  rows (and every RLS policy/RPC check keyed on them) keep working. */
+const ROLE_LABELS: Record<AssignableRole, string> = {
+  admin: "Platform Admin",
+  support: "Support Representative (read-only)",
+  growth_admin: "Growth Admin",
+  sales_rep: "Sales Representative",
+  customer_success: "Customer Success Representative",
+  partnership_manager: "Partnership Manager",
+  academy_admin: "Academy Administrator",
+};
+
+const ASSIGNABLE_ROLES = Object.keys(ROLE_LABELS) as AssignableRole[];
+
 type TeamMember = {
   user_id: string;
   email: string | null;
   full_name: string | null;
-  role: "super_admin" | "admin" | "support";
+  role: TeamRole;
   label: string | null;
   created_at: string;
   is_you: boolean;
@@ -29,7 +55,7 @@ type TeamMember = {
 export function TeamTab() {
   const queryClient = useQueryClient();
   const [email, setEmail] = useState("");
-  const [role, setRole] = useState<"admin" | "support">("admin");
+  const [role, setRole] = useState<AssignableRole>("admin");
   const [busy, setBusy] = useState(false);
 
   const { data: members, isLoading } = useQuery({
@@ -63,7 +89,7 @@ export function TeamTab() {
     }
   }
 
-  async function changeRole(member: TeamMember, nextRole: "admin" | "support") {
+  async function changeRole(member: TeamMember, nextRole: AssignableRole) {
     try {
       const { error } = await rpcAdmin("admin_update_team_role", {
         p_user_id: member.user_id,
@@ -129,14 +155,17 @@ export function TeamTab() {
               ) : (
                 <Select
                   value={member.role}
-                  onValueChange={(value) => changeRole(member, value as "admin" | "support")}
+                  onValueChange={(value) => changeRole(member, value as AssignableRole)}
                 >
-                  <SelectTrigger className="h-8 w-36">
+                  <SelectTrigger className="h-8 w-52">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="admin">Admin</SelectItem>
-                    <SelectItem value="support">Support (read-only)</SelectItem>
+                    {ASSIGNABLE_ROLES.map((r) => (
+                      <SelectItem key={r} value={r}>
+                        {ROLE_LABELS[r]}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               )}
@@ -168,13 +197,16 @@ export function TeamTab() {
           </div>
           <div className="space-y-1">
             <Label>Role</Label>
-            <Select value={role} onValueChange={(value) => setRole(value as "admin" | "support")}>
-              <SelectTrigger className="w-40">
+            <Select value={role} onValueChange={(value) => setRole(value as AssignableRole)}>
+              <SelectTrigger className="w-56">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="admin">Admin</SelectItem>
-                <SelectItem value="support">Support (read-only)</SelectItem>
+                {ASSIGNABLE_ROLES.map((r) => (
+                  <SelectItem key={r} value={r}>
+                    {ROLE_LABELS[r]}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>
