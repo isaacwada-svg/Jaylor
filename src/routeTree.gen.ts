@@ -17,6 +17,7 @@ import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AdminAiRouteImport } from './routes/admin-ai'
 import { Route as AppRouteImport } from './routes/app'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as BestTailoringAppsNigeriaRouteImport } from './routes/best-tailoring-apps-nigeria'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as CookiesRouteImport } from './routes/cookies'
 import { Route as CustomRouteImport } from './routes/custom'
@@ -131,6 +132,12 @@ const AuthRoute = AuthRouteImport.update({
   path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
+const BestTailoringAppsNigeriaRoute =
+  BestTailoringAppsNigeriaRouteImport.update({
+    id: '/best-tailoring-apps-nigeria',
+    path: '/best-tailoring-apps-nigeria',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ContactRoute = ContactRouteImport.update({
   id: '/contact',
   path: '/contact',
@@ -526,6 +533,7 @@ export interface FileRoutesByFullPath {
   '/admin-ai': typeof AdminAiRoute
   '/app': typeof AppRoute
   '/auth': typeof AuthRoute
+  '/best-tailoring-apps-nigeria': typeof BestTailoringAppsNigeriaRoute
   '/contact': typeof ContactRoute
   '/cookies': typeof CookiesRoute
   '/custom': typeof CustomRoute
@@ -608,6 +616,7 @@ export interface FileRoutesByTo {
   '/admin-ai': typeof AdminAiRoute
   '/app': typeof AppRoute
   '/auth': typeof AuthRoute
+  '/best-tailoring-apps-nigeria': typeof BestTailoringAppsNigeriaRoute
   '/contact': typeof ContactRoute
   '/cookies': typeof CookiesRoute
   '/custom': typeof CustomRoute
@@ -690,6 +699,7 @@ export interface FileRoutesById {
   '/admin-ai': typeof AdminAiRoute
   '/app': typeof AppRoute
   '/auth': typeof AuthRoute
+  '/best-tailoring-apps-nigeria': typeof BestTailoringAppsNigeriaRoute
   '/contact': typeof ContactRoute
   '/cookies': typeof CookiesRoute
   '/custom': typeof CustomRoute
@@ -775,6 +785,7 @@ export interface FileRouteTypes {
     | '/admin-ai'
     | '/app'
     | '/auth'
+    | '/best-tailoring-apps-nigeria'
     | '/contact'
     | '/cookies'
     | '/custom'
@@ -857,6 +868,7 @@ export interface FileRouteTypes {
     | '/admin-ai'
     | '/app'
     | '/auth'
+    | '/best-tailoring-apps-nigeria'
     | '/contact'
     | '/cookies'
     | '/custom'
@@ -938,6 +950,7 @@ export interface FileRouteTypes {
     | '/admin-ai'
     | '/app'
     | '/auth'
+    | '/best-tailoring-apps-nigeria'
     | '/contact'
     | '/cookies'
     | '/custom'
@@ -1023,6 +1036,7 @@ export interface RootRouteChildren {
   AdminAiRoute: typeof AdminAiRoute
   AppRoute: typeof AppRoute
   AuthRoute: typeof AuthRoute
+  BestTailoringAppsNigeriaRoute: typeof BestTailoringAppsNigeriaRoute
   ContactRoute: typeof ContactRoute
   CookiesRoute: typeof CookiesRoute
   CustomRoute: typeof CustomRoute
@@ -1117,6 +1131,13 @@ declare module '@tanstack/react-router' {
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/best-tailoring-apps-nigeria': {
+      id: '/best-tailoring-apps-nigeria'
+      path: '/best-tailoring-apps-nigeria'
+      fullPath: '/best-tailoring-apps-nigeria'
+      preLoaderRoute: typeof BestTailoringAppsNigeriaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/contact': {
@@ -1773,6 +1794,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminAiRoute: AdminAiRoute,
   AppRoute: AppRoute,
   AuthRoute: AuthRoute,
+  BestTailoringAppsNigeriaRoute: BestTailoringAppsNigeriaRoute,
   ContactRoute: ContactRoute,
   CookiesRoute: CookiesRoute,
   CustomRoute: CustomRoute,

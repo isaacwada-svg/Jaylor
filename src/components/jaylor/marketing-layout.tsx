@@ -88,6 +88,9 @@ export function MarketingLayout({ children }: { children: ReactNode }) {
                 <Link to="/app" className="hover:text-foreground">
                   Get the app
                 </Link>
+                <Link to="/best-tailoring-apps-nigeria" className="hover:text-foreground">
+                  Compare tailoring apps
+                </Link>
                 <Link to="/auth" search={{ mode: "signup" }} className="hover:text-foreground">
                   Start free
                 </Link>
