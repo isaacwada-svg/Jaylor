@@ -43,11 +43,19 @@ import {
 import { getErrorMessage } from "@/lib/utils";
 import { rpcAdmin } from "@/components/jaylor/admin/shared";
 import type { TeamRole } from "@/components/jaylor/admin/team-tab";
+import {
+  parseCsv,
+  csvRowsToRecords,
+  planImport,
+  prospectsToCsv,
+  type ImportPlanRow,
+} from "@/lib/prospect-csv";
 
 type Prospect = Database["public"]["Tables"]["prospects"]["Row"];
 type ProspectActivity = Database["public"]["Tables"]["prospect_activities"]["Row"];
 type ProspectStageHistory = Database["public"]["Tables"]["prospect_stage_history"]["Row"];
 type ScoreRule = Database["public"]["Tables"]["prospect_score_rules"]["Row"];
+type ImportBatch = Database["public"]["Tables"]["prospect_import_batches"]["Row"];
 
 type TeamMember = {
   user_id: string;
@@ -157,6 +165,37 @@ function canAssign(myRole: TeamRole | null) {
   return myRole === "super_admin" || myRole === "admin" || myRole === "growth_admin";
 }
 
+function isValidImportRow(row: ImportPlanRow): row is Extract<ImportPlanRow, { status: "valid" }> {
+  return row.status === "valid";
+}
+
+function exportProspectsCsv(prospects: Prospect[]) {
+  const csv = prospectsToCsv(
+    prospects.map((p) => ({
+      business_name: p.business_name,
+      contact_name: p.contact_name,
+      email: p.email,
+      phone: p.phone,
+      business_type: p.business_type,
+      business_size: p.business_size,
+      location: p.location,
+      current_tools: p.current_tools,
+      acquisition_channel: p.acquisition_channel,
+      stage: p.stage,
+      notes: p.notes,
+    })),
+  );
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `jaylor-prospects-${new Date().toISOString().slice(0, 10)}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
 function memberLabel(member: TeamMember | undefined, fallbackId: string | null) {
   if (!member) return fallbackId ? "Unknown teammate" : "Unassigned";
   return member.full_name || member.email || member.user_id;
@@ -168,6 +207,8 @@ export function ProspectsTab({ myRole }: { myRole: TeamRole | null }) {
   const [openId, setOpenId] = useState<string | null>(null);
   const [addOpen, setAddOpen] = useState(false);
   const [rulesOpen, setRulesOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
 
   const { data: prospects, isLoading } = useQuery({
     queryKey: ["admin-prospects"],
@@ -239,11 +280,27 @@ export function ProspectsTab({ myRole }: { myRole: TeamRole | null }) {
             Today
           </Button>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           {canAssign(myRole) && (
-            <Button size="sm" variant="outline" onClick={() => setRulesOpen(true)}>
-              Scoring rules
-            </Button>
+            <>
+              <Button size="sm" variant="outline" onClick={() => setRulesOpen(true)}>
+                Scoring rules
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => exportProspectsCsv(prospects ?? [])}
+                disabled={!prospects || prospects.length === 0}
+              >
+                Export CSV
+              </Button>
+              <Button size="sm" variant="outline" onClick={() => setImportOpen(true)}>
+                Import CSV
+              </Button>
+              <Button size="sm" variant="outline" onClick={() => setHistoryOpen(true)}>
+                Recent imports
+              </Button>
+            </>
           )}
           <Button size="sm" onClick={() => setAddOpen(true)}>
             Add prospect
@@ -283,6 +340,21 @@ export function ProspectsTab({ myRole }: { myRole: TeamRole | null }) {
       />
 
       {canAssign(myRole) && <ScoringRulesDialog open={rulesOpen} onOpenChange={setRulesOpen} />}
+
+      {canAssign(myRole) && (
+        <ImportProspectsDialog
+          open={importOpen}
+          onOpenChange={setImportOpen}
+          onImported={() => {
+            queryClient.invalidateQueries({ queryKey: ["admin-prospects"] });
+            queryClient.invalidateQueries({ queryKey: ["prospect-import-batches"] });
+          }}
+        />
+      )}
+
+      {canAssign(myRole) && (
+        <ImportHistoryDialog open={historyOpen} onOpenChange={setHistoryOpen} />
+      )}
     </div>
   );
 }
@@ -577,6 +649,300 @@ function ScoringRulesDialog({
             {recomputing ? "Recomputing..." : "Recompute all scores"}
           </Button>
         </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function ImportProspectsDialog({
+  open,
+  onOpenChange,
+  onImported,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onImported: () => void;
+}) {
+  const [step, setStep] = useState<"pick" | "preview">("pick");
+  const [fileName, setFileName] = useState("");
+  const [plan, setPlan] = useState<ImportPlanRow[]>([]);
+  const [unknownHeaders, setUnknownHeaders] = useState<string[]>([]);
+  const [parseError, setParseError] = useState<string | null>(null);
+  const [parsing, setParsing] = useState(false);
+  const [importing, setImporting] = useState(false);
+
+  function reset() {
+    setStep("pick");
+    setFileName("");
+    setPlan([]);
+    setUnknownHeaders([]);
+    setParseError(null);
+  }
+
+  async function handleFile(file: File) {
+    setParseError(null);
+    setParsing(true);
+    try {
+      const text = await file.text();
+      const rows = parseCsv(text);
+      const {
+        records,
+        unknownHeaders: unrecognized,
+        missingRequiredHeader,
+      } = csvRowsToRecords(rows);
+      if (missingRequiredHeader) {
+        setParseError("This CSV needs a business_name column.");
+        return;
+      }
+      const { data: existing, error } = await supabase.from("prospects").select("email, phone");
+      if (error) throw error;
+      setUnknownHeaders(unrecognized);
+      setFileName(file.name);
+      setPlan(planImport(records, existing ?? []));
+      setStep("preview");
+    } catch (error) {
+      setParseError(getErrorMessage(error, "Could not read this file"));
+    } finally {
+      setParsing(false);
+    }
+  }
+
+  async function confirmImport() {
+    const validRows = plan.filter(isValidImportRow);
+    if (validRows.length === 0) return;
+    setImporting(true);
+    try {
+      const { data: userData } = await supabase.auth.getUser();
+      const userId = userData.user?.id;
+      if (!userId) throw new Error("Not signed in");
+
+      const { data: batch, error: batchError } = await supabase
+        .from("prospect_import_batches")
+        .insert({ filename: fileName, row_count: validRows.length, created_by: userId })
+        .select()
+        .single();
+      if (batchError) throw batchError;
+
+      const { error: insertError } = await supabase.from("prospects").insert(
+        validRows.map((r) => ({
+          ...r.data,
+          import_batch_id: batch.id,
+          created_by: userId,
+        })),
+      );
+      if (insertError) throw insertError;
+
+      toast.success(`${validRows.length} prospect${validRows.length === 1 ? "" : "s"} imported`);
+      onImported();
+      onOpenChange(false);
+      reset();
+    } catch (error) {
+      toast.error(getErrorMessage(error, "Could not complete the import"));
+    } finally {
+      setImporting(false);
+    }
+  }
+
+  const validCount = plan.filter((r) => r.status === "valid").length;
+  const duplicateCount = plan.filter((r) => r.status === "duplicate").length;
+  const errorCount = plan.filter((r) => r.status === "error").length;
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        onOpenChange(next);
+        if (!next) reset();
+      }}
+    >
+      <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
+        <DialogHeader>
+          <DialogTitle>Import prospects from CSV</DialogTitle>
+          <DialogDescription>
+            Columns: business_name (required), contact_name, email, phone, business_type,
+            business_size, location, current_tools, acquisition_channel, stage, notes.
+          </DialogDescription>
+        </DialogHeader>
+
+        {step === "pick" ? (
+          <div className="space-y-2">
+            <Input
+              type="file"
+              accept=".csv,text/csv"
+              disabled={parsing}
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) handleFile(file);
+              }}
+            />
+            {parsing && <p className="text-sm text-muted-foreground">Reading file...</p>}
+            {parseError && <p className="text-sm text-destructive">{parseError}</p>}
+          </div>
+        ) : (
+          <div className="space-y-3">
+            <p className="text-sm">
+              <span className="font-medium">{validCount}</span> will be imported,{" "}
+              <span className="font-medium">{duplicateCount}</span> skipped as duplicates,{" "}
+              <span className="font-medium">{errorCount}</span> have errors.
+            </p>
+            {errorCount > 0 && (
+              <p className="text-xs text-muted-foreground">
+                Rows with errors are skipped, not blocking the rest of the import. Fix them in the
+                file and re-import if you want those rows too.
+              </p>
+            )}
+            {unknownHeaders.length > 0 && (
+              <p className="text-xs text-muted-foreground">
+                Ignored unrecognized column{unknownHeaders.length === 1 ? "" : "s"}:{" "}
+                {unknownHeaders.join(", ")}
+              </p>
+            )}
+            <div className="max-h-80 overflow-y-auto rounded-xl border border-border">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="w-12">Row</TableHead>
+                    <TableHead>Business</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Details</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {plan.map((row) => (
+                    <TableRow key={row.rowNumber}>
+                      <TableCell className="text-muted-foreground">{row.rowNumber}</TableCell>
+                      <TableCell className="font-medium">
+                        {row.status === "error"
+                          ? row.raw.business_name || "—"
+                          : row.data.business_name}
+                      </TableCell>
+                      <TableCell>
+                        {row.status === "valid" && <Badge>Valid</Badge>}
+                        {row.status === "duplicate" && <Badge variant="secondary">Duplicate</Badge>}
+                        {row.status === "error" && <Badge variant="destructive">Error</Badge>}
+                      </TableCell>
+                      <TableCell className="text-xs text-muted-foreground">
+                        {row.status === "error" ? row.errors.join("; ") : ""}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          </div>
+        )}
+
+        <DialogFooter>
+          {step === "preview" && (
+            <Button variant="outline" onClick={reset} disabled={importing}>
+              Choose a different file
+            </Button>
+          )}
+          {step === "preview" && (
+            <Button onClick={confirmImport} disabled={importing || validCount === 0}>
+              {importing ? "Importing..." : `Confirm import (${validCount})`}
+            </Button>
+          )}
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function ImportHistoryDialog({
+  open,
+  onOpenChange,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  const queryClient = useQueryClient();
+  const [undoingId, setUndoingId] = useState<string | null>(null);
+
+  const { data: batches } = useQuery({
+    queryKey: ["prospect-import-batches"],
+    enabled: open,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("prospect_import_batches")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .limit(10);
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  async function undo(batch: ImportBatch) {
+    if (
+      !window.confirm(
+        `Undo this import? This removes all ${batch.row_count} prospect${batch.row_count === 1 ? "" : "s"} it added.`,
+      )
+    ) {
+      return;
+    }
+    setUndoingId(batch.id);
+    try {
+      const { data, error } = await rpcAdmin("admin_rollback_prospect_import", {
+        p_batch_id: batch.id,
+      });
+      if (error) throw error;
+      const deleted = data as unknown as number;
+      toast.success(`${deleted} prospect${deleted === 1 ? "" : "s"} removed`);
+      queryClient.invalidateQueries({ queryKey: ["admin-prospects"] });
+      queryClient.invalidateQueries({ queryKey: ["prospect-import-batches"] });
+    } catch (error) {
+      toast.error(getErrorMessage(error, "Could not undo this import"));
+    } finally {
+      setUndoingId(null);
+    }
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>Recent imports</DialogTitle>
+          <DialogDescription>
+            The last 10 CSV imports. Undoing removes every prospect it added.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="space-y-2">
+          {(batches ?? []).length === 0 && (
+            <p className="text-sm text-muted-foreground">No imports yet.</p>
+          )}
+          {(batches ?? []).map((batch) => (
+            <div
+              key={batch.id}
+              className="flex items-center justify-between gap-2 rounded-lg border border-border p-2"
+            >
+              <div className="min-w-0">
+                <p className="truncate text-sm font-medium">
+                  {batch.filename || "Untitled import"}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {batch.row_count} row{batch.row_count === 1 ? "" : "s"} ·{" "}
+                  {new Date(batch.created_at).toLocaleString()}
+                </p>
+              </div>
+              {batch.rolled_back_at ? (
+                <Badge variant="outline" className="shrink-0">
+                  Rolled back
+                </Badge>
+              ) : (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="shrink-0"
+                  onClick={() => undo(batch)}
+                  disabled={undoingId === batch.id}
+                >
+                  {undoingId === batch.id ? "Undoing..." : "Undo"}
+                </Button>
+              )}
+            </div>
+          ))}
+        </div>
       </DialogContent>
     </Dialog>
   );

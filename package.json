@@ -10,7 +10,8 @@
     "preview": "node ./node_modules/vite/bin/vite.js preview",
     "lint": "eslint .",
     "lint:i18n": "node scripts/check-hardcoded-strings.mjs",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "test": "vitest run"
   },
   "overrides": {
     "rolldown": "1.2.1"
@@ -98,11 +99,8 @@
     "prettier": "^3.7.3",
     "typescript": "^5.8.3",
     "typescript-eslint": "^8.56.1",
-    "vite": "8.1.5"
+    "vite": "8.1.5",
+    "vitest": "^3.2.4"
   },
-  "pnpm": {
-    "overrides": {
-      "entities": "4.5.0"
-    }
-  }
+  "pnpm": {}
 }
