@@ -27,6 +27,7 @@ import { ErrorsTab } from "@/components/jaylor/admin/errors-tab";
 import { TeamTab } from "@/components/jaylor/admin/team-tab";
 import { ProspectsTab } from "@/components/jaylor/admin/prospects-tab";
 import { GrowthTab } from "@/components/jaylor/admin/growth-tab";
+import { BlogTab } from "@/components/jaylor/admin/blog-tab";
 import type { TeamRole } from "@/components/jaylor/admin/team-tab";
 
 export const Route = createFileRoute("/admin/")({
@@ -50,6 +51,7 @@ const TAB_TITLES: Record<AdminTab, string> = {
   leads: "Leads",
   prospects: "Prospects",
   growth: "Growth",
+  blog: "Blog",
   directory: "Directory",
   audit: "Audit log",
   errors: "Errors",
@@ -102,6 +104,7 @@ function Admin() {
     myRole === "sales_rep" ||
     myRole === "customer_success";
   const canSeeGrowth = isSuperAdmin || myRole === "admin" || myRole === "growth_admin";
+  const canSeeBlog = isSuperAdmin || myRole === "admin";
 
   if (!authChecked || adminCheckLoading) {
     return <div className="min-h-screen bg-background" />;
@@ -124,7 +127,8 @@ function Admin() {
   const tab: AdminTab =
     (tabParam === "team" && !isSuperAdmin) ||
     (tabParam === "prospects" && !canSeeProspects) ||
-    (tabParam === "growth" && !canSeeGrowth)
+    (tabParam === "growth" && !canSeeGrowth) ||
+    (tabParam === "blog" && !canSeeBlog)
       ? "overview"
       : (tabParam ?? "overview");
 
@@ -169,6 +173,11 @@ function Admin() {
           {canSeeGrowth && (
             <TabsContent value="growth" className="mt-0">
               <GrowthTab />
+            </TabsContent>
+          )}
+          {canSeeBlog && (
+            <TabsContent value="blog" className="mt-0">
+              <BlogTab />
             </TabsContent>
           )}
           <TabsContent value="directory" className="mt-0">

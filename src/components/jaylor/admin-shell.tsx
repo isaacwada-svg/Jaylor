@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import {
   ArrowLeft,
   Coins,
+  FileText,
   HeartPulse,
   Inbox,
   Layers,
@@ -42,6 +43,7 @@ export const ADMIN_TABS = [
   "leads",
   "prospects",
   "growth",
+  "blog",
   "directory",
   "audit",
   "errors",
@@ -85,6 +87,12 @@ const NAV: AdminNavItem[] = [
     label: "Growth",
     icon: TrendingUp,
     roles: ["super_admin", "admin", "growth_admin"],
+  },
+  {
+    key: "blog",
+    label: "Blog",
+    icon: FileText,
+    roles: ["super_admin", "admin"],
   },
   { key: "directory", label: "Directory", icon: Radar },
   { key: "audit", label: "Audit log", icon: ScrollText },
