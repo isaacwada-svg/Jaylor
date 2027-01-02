@@ -130,3 +130,9 @@
 - [x] Stage 5: CSV export and a validate-preview-confirm import flow for prospects, with duplicate detection and a per-batch undo (no partial, untraceable bulk edits).
 - [x] Stage 5: added automated tests (25 unit tests covering CSV parsing/validation/dedup, plus SQL smoke tests embedded in every migration) and fixed a broken production build caused by a stale dependency alias, found while verifying this stage.
 - [ ] Remaining limitations: no live, authenticated click-through testing was possible from this environment (no browser session) — every stage's test claims are build/typecheck/lint/unit-test/SQL-smoke-test, not a human-equivalent UI walkthrough.
+
+## Requested 2027-01-02: Finish the SEO audit and blog (Lovable ran out of credits)
+- [x] Fixed shop URLs returning HTTP 200 for a store that doesn't exist — /:handle matched any single-segment path and only checked existence client-side, so every unknown URL looked like a real, indexable page to search engines.
+- [x] Built the public blog (/blog and /blog/$slug) on the blog_posts table and RLS Lovable had already created — real canonical links, OG/Twitter tags, and Article JSON-LD per post; a genuine 404 for a missing or unpublished slug.
+- [x] Built the private single-author Blog admin tab (write, publish, archive — no review workflow, no invented content, matching what the user already told Lovable) and a dependency-free markdown renderer (15 unit tests) to back it.
+- [x] Added canonical links (previously missing on every public page) and filled in missing OG/Twitter tags across the rest of the public site; published posts are now included in sitemap.xml.
