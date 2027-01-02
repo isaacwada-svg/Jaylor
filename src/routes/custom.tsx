@@ -25,7 +25,10 @@ export const Route = createFileRoute("/custom")({
         property: "og:description",
         content: "A Jaylor plan built around your fashion house, with your own migration support.",
       },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
+    links: [{ rel: "canonical", href: "https://jaylor.com.ng/custom" }],
   }),
   component: Custom,
 });

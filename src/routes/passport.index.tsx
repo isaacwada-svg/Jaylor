@@ -33,7 +33,10 @@ export const Route = createFileRoute("/passport/")({
         property: "og:description",
         content: "Get measured once. Use it with any Jaylor tailor.",
       },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
+    links: [{ rel: "canonical", href: "https://jaylor.com.ng/passport" }],
   }),
   component: PassportLandingRoute,
 });

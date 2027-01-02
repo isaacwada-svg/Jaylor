@@ -37,7 +37,10 @@ export const Route = createFileRoute("/features")({
         property: "og:description",
         content: "Everything Jaylor does for tailors and fashion houses, in one place.",
       },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
+    links: [{ rel: "canonical", href: "https://jaylor.com.ng/features" }],
   }),
   component: FeaturesPage,
 });
