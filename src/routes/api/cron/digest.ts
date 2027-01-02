@@ -3,11 +3,11 @@ import { sendDailyDigest, sendWeeklyDigest } from "@/lib/digest.server";
 
 // Called by pg_cron (via pg_net.http_post, see the get_daily_digest_data
 // migration) once a day and once a week. Lives here rather than as a
-// Supabase edge function because the WhatsApp gateway secrets
-// (LOVABLE_API_KEY / WHATSAPP_API_KEY) are confirmed to exist for this
-// Node/TanStack app already (src/lib/whatsapp-send.server.ts uses them) --
-// Deno edge function secrets are a separate store this session couldn't
-// verify.
+// Supabase edge function because the email/WhatsApp sending secrets
+// (RESEND_API_KEY, WHATSAPP_ACCESS_TOKEN) are confirmed to exist for this
+// Node/TanStack app already (src/lib/email-templates/send-email.ts and
+// src/lib/whatsapp-send.server.ts use them) -- Deno edge function secrets
+// are a separate store this session couldn't verify.
 export const Route = createFileRoute("/api/cron/digest")({
   staticData: { sitemap: false },
   server: {

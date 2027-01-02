@@ -77,7 +77,7 @@ async function getRecipients(storeId: string): Promise<DigestRecipients | null> 
   };
 }
 
-/** Sends through Lovable's managed email API (no Resend key needed).
+/** Sends through Resend (see send-email.ts).
  *  Returns false on any failure — a digest email is best-effort. */
 async function sendDigestEmail(
   templateName: string,
