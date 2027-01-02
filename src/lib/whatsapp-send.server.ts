@@ -1,10 +1,9 @@
-/** Server-only WhatsApp sending through the Lovable connector gateway. */
+/** Server-only WhatsApp sending straight through Meta's Graph API. */
 
-const GATEWAY_URL = "https://connector-gateway.lovable.dev/whatsapp";
+const GRAPH_API_VERSION = "v22.0";
 
 export type SendResult =
-  | { ok: true; messageId: string | null }
-  | { ok: false; error: string; status: number };
+  { ok: true; messageId: string | null } | { ok: false; error: string; status: number };
 
 /** Send a free-form WhatsApp text. Only valid inside the 24h customer window. */
 export async function sendWhatsAppText(
@@ -12,9 +11,9 @@ export async function sendWhatsAppText(
   body: string,
   purpose: string,
 ): Promise<SendResult> {
-  const lovableKey = process.env["LOVABLE_API_KEY"];
-  const whatsappKey = process.env["WHATSAPP_API_KEY"];
-  if (!lovableKey || !whatsappKey) {
+  const phoneNumberId = process.env["WHATSAPP_PHONE_NUMBER_ID"];
+  const accessToken = process.env["WHATSAPP_ACCESS_TOKEN"];
+  if (!phoneNumberId || !accessToken) {
     return { ok: false, error: "WhatsApp is not configured", status: 500 };
   }
 
@@ -22,20 +21,22 @@ export async function sendWhatsAppText(
 
   let response: Response;
   try {
-    response = await fetch(`${GATEWAY_URL}/messages`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${lovableKey}`,
-        "X-Connection-Api-Key": whatsappKey,
-        "Content-Type": "application/json",
+    response = await fetch(
+      `https://graph.facebook.com/${GRAPH_API_VERSION}/${phoneNumberId}/messages`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          messaging_product: "whatsapp",
+          to: toDigits,
+          type: "text",
+          text: { body },
+        }),
       },
-      body: JSON.stringify({
-        messaging_product: "whatsapp",
-        to: toDigits,
-        type: "text",
-        text: { body },
-      }),
-    });
+    );
   } catch (cause) {
     const error = cause instanceof Error ? cause.message : "Network error";
     await supabaseAdmin
@@ -132,22 +133,30 @@ async function reconcilePendingStatuses(messageId: string) {
 export type StatusUpdate = { id: string; status: string; error: string | null };
 
 export function extractStatuses(payload: unknown): StatusUpdate[] {
-  const value = (payload as {
-    entry?: Array<{
-      changes?: Array<{
-        value?: {
-          statuses?: Array<{
-            id?: string;
-            status?: string;
-            errors?: Array<{ title?: string; message?: string }>;
-          }>;
-        };
+  const value = (
+    payload as {
+      entry?: Array<{
+        changes?: Array<{
+          value?: {
+            statuses?: Array<{
+              id?: string;
+              status?: string;
+              errors?: Array<{ title?: string; message?: string }>;
+            }>;
+          };
+        }>;
       }>;
-    }>;
-  })?.entry?.[0]?.changes?.[0]?.value;
+    }
+  )?.entry?.[0]?.changes?.[0]?.value;
   return (value?.statuses ?? [])
-    .filter((s): s is { id: string; status: string; errors?: Array<{ title?: string; message?: string }> } =>
-      Boolean(s.id && s.status),
+    .filter(
+      (
+        s,
+      ): s is {
+        id: string;
+        status: string;
+        errors?: Array<{ title?: string; message?: string }>;
+      } => Boolean(s.id && s.status),
     )
     .map((s) => ({
       id: s.id,
