@@ -18,6 +18,7 @@ import {
   ShieldCheck,
   Sparkles,
   Sun,
+  Target,
   TriangleAlert,
   Users2,
   type LucideIcon,
@@ -26,6 +27,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
 import { LogoTile } from "@/components/jaylor/app-shell";
 import { useTheme } from "@/lib/theme";
 import { cn } from "@/lib/utils";
+import type { TeamRole } from "@/components/jaylor/admin/team-tab";
 
 export const ADMIN_TABS = [
   "overview",
@@ -37,6 +39,7 @@ export const ADMIN_TABS = [
   "messaging",
   "ai-usage",
   "leads",
+  "prospects",
   "directory",
   "audit",
   "errors",
@@ -50,7 +53,14 @@ export function isAdminTab(value: unknown): value is AdminTab {
   return typeof value === "string" && (ADMIN_TABS as readonly string[]).includes(value);
 }
 
-type AdminNavItem = { key: AdminTab; label: string; icon: LucideIcon; superOnly?: boolean };
+type AdminNavItem = {
+  key: AdminTab;
+  label: string;
+  icon: LucideIcon;
+  superOnly?: boolean;
+  /** When set, only these roles (plus super_admin, always) see this tab. */
+  roles?: TeamRole[];
+};
 
 const NAV: AdminNavItem[] = [
   { key: "overview", label: "Overview", icon: LayoutDashboard },
@@ -62,6 +72,12 @@ const NAV: AdminNavItem[] = [
   { key: "messaging", label: "Messaging", icon: MessageSquare },
   { key: "ai-usage", label: "AI usage", icon: Sparkles },
   { key: "leads", label: "Leads", icon: Inbox },
+  {
+    key: "prospects",
+    label: "Prospects",
+    icon: Target,
+    roles: ["super_admin", "admin", "growth_admin", "sales_rep", "customer_success"],
+  },
   { key: "directory", label: "Directory", icon: Radar },
   { key: "audit", label: "Audit log", icon: ScrollText },
   { key: "errors", label: "Errors", icon: TriangleAlert },
@@ -80,14 +96,20 @@ type ActiveKey = AdminTab | "ai-costs";
 export function AdminShell({
   active,
   isSuperAdmin,
+  myRole,
   children,
 }: {
   active: ActiveKey;
   isSuperAdmin: boolean;
+  myRole?: TeamRole | null;
   children: ReactNode;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
-  const items = NAV.filter((i) => !i.superOnly || isSuperAdmin);
+  const items = NAV.filter(
+    (i) =>
+      (!i.superOnly || isSuperAdmin) &&
+      (!i.roles || isSuperAdmin || (myRole != null && i.roles.includes(myRole))),
+  );
 
   const nav = (onNavigate?: () => void) => (
     <>
