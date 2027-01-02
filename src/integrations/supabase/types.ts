@@ -4319,6 +4319,46 @@ export type Database = {
           },
         ]
       }
+      prospect_score_rules: {
+        Row: {
+          active: boolean
+          created_at: string
+          created_by: string | null
+          field: string
+          id: string
+          label: string | null
+          operator: string
+          points: number
+          updated_at: string
+          value: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          created_at?: string
+          created_by?: string | null
+          field: string
+          id?: string
+          label?: string | null
+          operator?: string
+          points: number
+          updated_at?: string
+          value?: string | null
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          created_by?: string | null
+          field?: string
+          id?: string
+          label?: string | null
+          operator?: string
+          points?: number
+          updated_at?: string
+          value?: string | null
+        }
+        Relationships: []
+      }
       prospects: {
         Row: {
           acquisition_channel: string | null
@@ -4337,6 +4377,7 @@ export type Database = {
           linked_store_id: string | null
           location: string | null
           lost_reason: string | null
+          next_follow_up_at: string | null
           notes: string | null
           phone: string | null
           score: number | null
@@ -4362,6 +4403,7 @@ export type Database = {
           linked_store_id?: string | null
           location?: string | null
           lost_reason?: string | null
+          next_follow_up_at?: string | null
           notes?: string | null
           phone?: string | null
           score?: number | null
@@ -4386,6 +4428,7 @@ export type Database = {
           linked_store_id?: string | null
           location?: string | null
           lost_reason?: string | null
+          next_follow_up_at?: string | null
           notes?: string | null
           phone?: string | null
           score?: number | null

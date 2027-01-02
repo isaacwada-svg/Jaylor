@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Switch } from "@/components/ui/switch";
 import {
   Select,
   SelectContent,
@@ -46,6 +47,7 @@ import type { TeamRole } from "@/components/jaylor/admin/team-tab";
 type Prospect = Database["public"]["Tables"]["prospects"]["Row"];
 type ProspectActivity = Database["public"]["Tables"]["prospect_activities"]["Row"];
 type ProspectStageHistory = Database["public"]["Tables"]["prospect_stage_history"]["Row"];
+type ScoreRule = Database["public"]["Tables"]["prospect_score_rules"]["Row"];
 
 type TeamMember = {
   user_id: string;
@@ -116,6 +118,41 @@ const EMPTY_FIELDS: EditableFields = {
   notes: "",
 };
 
+const SCORE_FIELDS = [
+  "business_type",
+  "business_size",
+  "acquisition_channel",
+  "current_tools",
+  "location",
+] as const;
+type ScoreField = (typeof SCORE_FIELDS)[number];
+
+const SCORE_FIELD_LABELS: Record<ScoreField, string> = {
+  business_type: "Business type",
+  business_size: "Business size",
+  acquisition_channel: "Acquisition channel",
+  current_tools: "Current tools",
+  location: "Location",
+};
+
+const SCORE_OPERATORS = ["equals", "not_null", "is_null"] as const;
+type ScoreOperator = (typeof SCORE_OPERATORS)[number];
+
+const SCORE_OPERATOR_LABELS: Record<ScoreOperator, string> = {
+  equals: "Equals",
+  not_null: "Is set",
+  is_null: "Is empty",
+};
+
+function daysOverdueLabel(nextFollowUpAt: string) {
+  const due = new Date(nextFollowUpAt).getTime();
+  const now = Date.now();
+  const diffDays = Math.floor((now - due) / 86_400_000);
+  if (diffDays <= 0) return "Due today";
+  if (diffDays === 1) return "1 day overdue";
+  return `${diffDays} days overdue`;
+}
+
 function canAssign(myRole: TeamRole | null) {
   return myRole === "super_admin" || myRole === "admin" || myRole === "growth_admin";
 }
@@ -127,9 +164,10 @@ function memberLabel(member: TeamMember | undefined, fallbackId: string | null) 
 
 export function ProspectsTab({ myRole }: { myRole: TeamRole | null }) {
   const queryClient = useQueryClient();
-  const [view, setView] = useState<"board" | "table">("board");
+  const [view, setView] = useState<"board" | "table" | "today">("board");
   const [openId, setOpenId] = useState<string | null>(null);
   const [addOpen, setAddOpen] = useState(false);
+  const [rulesOpen, setRulesOpen] = useState(false);
 
   const { data: prospects, isLoading } = useQuery({
     queryKey: ["admin-prospects"],
@@ -193,10 +231,24 @@ export function ProspectsTab({ myRole }: { myRole: TeamRole | null }) {
           >
             Table
           </Button>
+          <Button
+            size="sm"
+            variant={view === "today" ? "default" : "outline"}
+            onClick={() => setView("today")}
+          >
+            Today
+          </Button>
         </div>
-        <Button size="sm" onClick={() => setAddOpen(true)}>
-          Add prospect
-        </Button>
+        <div className="flex gap-2">
+          {canAssign(myRole) && (
+            <Button size="sm" variant="outline" onClick={() => setRulesOpen(true)}>
+              Scoring rules
+            </Button>
+          )}
+          <Button size="sm" onClick={() => setAddOpen(true)}>
+            Add prospect
+          </Button>
+        </div>
       </div>
 
       {!prospects || prospects.length === 0 ? (
@@ -205,8 +257,10 @@ export function ProspectsTab({ myRole }: { myRole: TeamRole | null }) {
         </p>
       ) : view === "board" ? (
         <BoardView prospects={prospects} teamById={teamById} onOpen={setOpenId} />
-      ) : (
+      ) : view === "table" ? (
         <TableView prospects={prospects} teamById={teamById} onOpen={setOpenId} />
+      ) : (
+        <TodayView prospects={prospects} teamById={teamById} myRole={myRole} onOpen={setOpenId} />
       )}
 
       <ProspectDetailSheet
@@ -227,7 +281,304 @@ export function ProspectsTab({ myRole }: { myRole: TeamRole | null }) {
           setOpenId(id);
         }}
       />
+
+      {canAssign(myRole) && <ScoringRulesDialog open={rulesOpen} onOpenChange={setRulesOpen} />}
     </div>
+  );
+}
+
+function TodayView({
+  prospects,
+  teamById,
+  myRole,
+  onOpen,
+}: {
+  prospects: Prospect[];
+  teamById: Map<string, TeamMember>;
+  myRole: TeamRole | null;
+  onOpen: (id: string) => void;
+}) {
+  const now = Date.now();
+  const dueFollowUps = prospects
+    .filter((p) => p.next_follow_up_at && new Date(p.next_follow_up_at).getTime() <= now)
+    .sort(
+      (a, b) =>
+        new Date(a.next_follow_up_at as string).getTime() -
+        new Date(b.next_follow_up_at as string).getTime(),
+    );
+  const unassigned = canAssign(myRole)
+    ? prospects
+        .filter((p) => !p.assigned_to)
+        .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+    : [];
+
+  if (dueFollowUps.length === 0 && unassigned.length === 0) {
+    return (
+      <p className="text-sm text-muted-foreground">
+        Nothing due today. Follow-ups and unassigned prospects will show up here.
+      </p>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      {dueFollowUps.length > 0 && (
+        <div>
+          <p className="mb-2 text-sm font-semibold">Due or overdue follow-ups</p>
+          <div className="space-y-2">
+            {dueFollowUps.map((p) => {
+              const assignee = p.assigned_to ? teamById.get(p.assigned_to) : undefined;
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() => onOpen(p.id)}
+                  className="flex w-full items-center justify-between gap-2 rounded-xl border border-border bg-card p-3 text-left transition-colors hover:border-foreground/30"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate font-medium">{p.business_name}</p>
+                    <p className="truncate text-xs text-muted-foreground">
+                      {memberLabel(assignee, p.assigned_to)}
+                    </p>
+                  </div>
+                  <Badge variant="outline" className="shrink-0">
+                    {daysOverdueLabel(p.next_follow_up_at as string)}
+                  </Badge>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {canAssign(myRole) && unassigned.length > 0 && (
+        <div>
+          <p className="mb-2 text-sm font-semibold">Unassigned prospects</p>
+          <div className="space-y-2">
+            {unassigned.map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => onOpen(p.id)}
+                className="flex w-full items-center justify-between gap-2 rounded-xl border border-border bg-card p-3 text-left transition-colors hover:border-foreground/30"
+              >
+                <div className="min-w-0">
+                  <p className="truncate font-medium">{p.business_name}</p>
+                  <p className="truncate text-xs text-muted-foreground">
+                    {p.acquisition_channel || "No channel recorded"}
+                  </p>
+                </div>
+                <span className="shrink-0 text-xs text-muted-foreground">
+                  {new Date(p.created_at).toLocaleDateString()}
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ScoringRulesDialog({
+  open,
+  onOpenChange,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  const queryClient = useQueryClient();
+  const [field, setField] = useState<ScoreField>("business_type");
+  const [operator, setOperator] = useState<ScoreOperator>("equals");
+  const [value, setValue] = useState("");
+  const [points, setPoints] = useState("");
+  const [label, setLabel] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [recomputing, setRecomputing] = useState(false);
+
+  const { data: rules } = useQuery({
+    queryKey: ["prospect-score-rules"],
+    enabled: open,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("prospect_score_rules")
+        .select("*")
+        .order("created_at");
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  async function toggleActive(rule: ScoreRule) {
+    try {
+      const { error } = await supabase
+        .from("prospect_score_rules")
+        .update({ active: !rule.active })
+        .eq("id", rule.id);
+      if (error) throw error;
+      queryClient.invalidateQueries({ queryKey: ["prospect-score-rules"] });
+    } catch (error) {
+      toast.error(getErrorMessage(error, "Could not update this rule"));
+    }
+  }
+
+  async function deleteRule(rule: ScoreRule) {
+    try {
+      const { error } = await supabase.from("prospect_score_rules").delete().eq("id", rule.id);
+      if (error) throw error;
+      queryClient.invalidateQueries({ queryKey: ["prospect-score-rules"] });
+    } catch (error) {
+      toast.error(getErrorMessage(error, "Could not delete this rule"));
+    }
+  }
+
+  async function addRule() {
+    const pointsNum = Number(points);
+    if (!points.trim() || Number.isNaN(pointsNum)) {
+      toast.error("Enter a points value");
+      return;
+    }
+    if (operator === "equals" && !value.trim()) {
+      toast.error("Enter a value for an 'equals' rule");
+      return;
+    }
+    setBusy(true);
+    try {
+      const { error } = await supabase.from("prospect_score_rules").insert({
+        field,
+        operator,
+        value: operator === "equals" ? value.trim() : null,
+        points: pointsNum,
+        label: label.trim() || null,
+      });
+      if (error) throw error;
+      setValue("");
+      setPoints("");
+      setLabel("");
+      queryClient.invalidateQueries({ queryKey: ["prospect-score-rules"] });
+    } catch (error) {
+      toast.error(getErrorMessage(error, "Could not add this rule"));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function recomputeAll() {
+    setRecomputing(true);
+    try {
+      const { data, error } = await rpcAdmin("admin_recompute_all_prospect_scores", {});
+      if (error) throw error;
+      const count = data as unknown as number;
+      toast.success(`${count} prospect${count === 1 ? "" : "s"} rescored`);
+      queryClient.invalidateQueries({ queryKey: ["admin-prospects"] });
+    } catch (error) {
+      toast.error(getErrorMessage(error, "Could not recompute scores"));
+    } finally {
+      setRecomputing(false);
+    }
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>Scoring rules</DialogTitle>
+          <DialogDescription>
+            Each active rule adds its points to a prospect's score when it matches.
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="space-y-2">
+          {(rules ?? []).length === 0 && (
+            <p className="text-sm text-muted-foreground">No rules yet.</p>
+          )}
+          {(rules ?? []).map((rule) => (
+            <div
+              key={rule.id}
+              className="flex items-center justify-between gap-2 rounded-lg border border-border p-2"
+            >
+              <div className="min-w-0">
+                <p className="truncate text-sm">
+                  {SCORE_FIELD_LABELS[rule.field as ScoreField] ?? rule.field}{" "}
+                  {SCORE_OPERATOR_LABELS[rule.operator as ScoreOperator] ?? rule.operator}
+                  {rule.operator === "equals" && rule.value ? ` "${rule.value}"` : ""}
+                  {" · "}
+                  {rule.points >= 0 ? `+${rule.points}` : rule.points}
+                </p>
+                {rule.label && (
+                  <p className="truncate text-xs text-muted-foreground">{rule.label}</p>
+                )}
+              </div>
+              <div className="flex shrink-0 items-center gap-2">
+                <Switch checked={rule.active} onCheckedChange={() => toggleActive(rule)} />
+                <Button size="sm" variant="outline" onClick={() => deleteRule(rule)}>
+                  Delete
+                </Button>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <div className="space-y-2 border-t border-border pt-4">
+          <p className="text-sm font-semibold">Add a rule</p>
+          <div className="grid grid-cols-2 gap-2">
+            <div className="space-y-1">
+              <Label>Field</Label>
+              <Select value={field} onValueChange={(v) => setField(v as ScoreField)}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {SCORE_FIELDS.map((f) => (
+                    <SelectItem key={f} value={f}>
+                      {SCORE_FIELD_LABELS[f]}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1">
+              <Label>Operator</Label>
+              <Select value={operator} onValueChange={(v) => setOperator(v as ScoreOperator)}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {SCORE_OPERATORS.map((o) => (
+                    <SelectItem key={o} value={o}>
+                      {SCORE_OPERATOR_LABELS[o]}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            {operator === "equals" && (
+              <div className="col-span-2 space-y-1">
+                <Label>Value</Label>
+                <Input value={value} onChange={(e) => setValue(e.target.value)} />
+              </div>
+            )}
+            <div className="space-y-1">
+              <Label>Points</Label>
+              <Input type="number" value={points} onChange={(e) => setPoints(e.target.value)} />
+            </div>
+            <div className="space-y-1">
+              <Label>Label (optional)</Label>
+              <Input value={label} onChange={(e) => setLabel(e.target.value)} />
+            </div>
+          </div>
+          <Button size="sm" onClick={addRule} disabled={busy}>
+            {busy ? "Adding..." : "Add rule"}
+          </Button>
+        </div>
+
+        <DialogFooter>
+          <Button variant="outline" onClick={recomputeAll} disabled={recomputing}>
+            {recomputing ? "Recomputing..." : "Recompute all scores"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -380,6 +731,7 @@ function ProspectDetailSheet({
 }) {
   const queryClient = useQueryClient();
   const [fields, setFields] = useState<EditableFields>(EMPTY_FIELDS);
+  const [nextFollowUpAt, setNextFollowUpAt] = useState("");
   const [loadedFor, setLoadedFor] = useState<string | null>(null);
   const [activityType, setActivityType] = useState<ActivityType>("note");
   const [activitySummary, setActivitySummary] = useState("");
@@ -398,6 +750,7 @@ function ProspectDetailSheet({
       acquisition_channel: prospect.acquisition_channel ?? "",
       notes: prospect.notes ?? "",
     });
+    setNextFollowUpAt(prospect.next_follow_up_at ? prospect.next_follow_up_at.slice(0, 10) : "");
     setLoadedFor(prospect.id);
   }
 
@@ -453,6 +806,7 @@ function ProspectDetailSheet({
           current_tools: fields.current_tools || null,
           acquisition_channel: fields.acquisition_channel || null,
           notes: fields.notes || null,
+          next_follow_up_at: nextFollowUpAt ? new Date(nextFollowUpAt).toISOString() : null,
         })
         .eq("id", prospect.id);
       if (error) throw error;
@@ -578,6 +932,15 @@ function ProspectDetailSheet({
                     {memberLabel(assignee, prospect.assigned_to)}
                   </p>
                 )}
+              </div>
+
+              <div className="col-span-2 space-y-1">
+                <Label>Next follow-up</Label>
+                <Input
+                  type="date"
+                  value={nextFollowUpAt}
+                  onChange={(e) => setNextFollowUpAt(e.target.value)}
+                />
               </div>
 
               <Field
