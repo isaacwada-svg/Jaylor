@@ -24,6 +24,7 @@ export const Route = createFileRoute("/delete-account")({
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
+    links: [{ rel: "canonical", href: "https://jaylor.com.ng/delete-account" }],
   }),
   component: DeleteAccount,
 });

@@ -30,6 +30,7 @@ export const Route = createFileRoute("/contact")({
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
+    links: [{ rel: "canonical", href: "https://jaylor.com.ng/contact" }],
   }),
   component: Contact,
 });
@@ -57,10 +58,7 @@ function Contact() {
               {SUPPORT_EMAIL}
             </a>
           </p>
-          <SocialLinks
-            showHandles
-            className="flex flex-wrap items-center justify-center gap-6"
-          />
+          <SocialLinks showHandles className="flex flex-wrap items-center justify-center gap-6" />
         </div>
         <StitchDivider className="my-8" />
 

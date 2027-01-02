@@ -23,7 +23,10 @@ export const Route = createFileRoute("/measurement-passport")({
         property: "og:description",
         content: "Save your measurements once. Share them with any Jaylor tailor in one tap.",
       },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
+    links: [{ rel: "canonical", href: "https://jaylor.com.ng/measurement-passport" }],
   }),
   component: MeasurementPassportPage,
 });

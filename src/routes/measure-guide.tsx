@@ -22,6 +22,7 @@ export const Route = createFileRoute("/measure-guide")({
       { property: "og:type", content: "article" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
+    links: [{ rel: "canonical", href: "https://jaylor.com.ng/measure-guide" }],
   }),
   component: MeasureGuide,
 });

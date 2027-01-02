@@ -28,7 +28,10 @@ export const Route = createFileRoute("/import")({
         property: "og:description",
         content: "We'll type in your notebook for you, from photos sent on WhatsApp.",
       },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
+    links: [{ rel: "canonical", href: "https://jaylor.com.ng/import" }],
   }),
   component: ImportPage,
 });

@@ -59,6 +59,8 @@ import { Route as AuthenticatedSupportRouteImport } from './routes/_authenticate
 import { Route as AuthenticatedUnmatchedPaymentsRouteImport } from './routes/_authenticated/unmatched-payments'
 import { Route as ATokenRouteImport } from './routes/a.$token'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
+import { Route as BlogIndexRouteImport } from './routes/blog.index'
+import { Route as BlogSlugRouteImport } from './routes/blog.$slug'
 import { Route as BookHandleRouteImport } from './routes/book.$handle'
 import { Route as DesignTokenRouteImport } from './routes/design.$token'
 import { Route as ETokenRouteImport } from './routes/e.$token'
@@ -347,6 +349,16 @@ const AdminIndexRoute = AdminIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AdminRoute,
 } as any)
+const BlogIndexRoute = BlogIndexRouteImport.update({
+  id: '/blog/',
+  path: '/blog/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BlogSlugRoute = BlogSlugRouteImport.update({
+  id: '/blog/$slug',
+  path: '/blog/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const BookHandleRoute = BookHandleRouteImport.update({
   id: '/book/$handle',
   path: '/book/$handle',
@@ -574,6 +586,7 @@ export interface FileRoutesByFullPath {
   '/support': typeof AuthenticatedSupportRoute
   '/unmatched-payments': typeof AuthenticatedUnmatchedPaymentsRoute
   '/a/$token': typeof ATokenRoute
+  '/blog/$slug': typeof BlogSlugRoute
   '/book/$handle': typeof BookHandleRoute
   '/design/$token': typeof DesignTokenRoute
   '/e/$token': typeof ETokenRoute
@@ -589,6 +602,7 @@ export interface FileRoutesByFullPath {
   '/t/$token': typeof TTokenRoute
   '/tailors/$citySlug': typeof TailorsCitySlugRoute
   '/admin/': typeof AdminIndexRoute
+  '/blog/': typeof BlogIndexRoute
   '/passport/': typeof PassportIndexRoute
   '/tailors/': typeof TailorsIndexRoute
   '/clients/$clientId': typeof AuthenticatedClientsClientIdRoute
@@ -654,6 +668,7 @@ export interface FileRoutesByTo {
   '/support': typeof AuthenticatedSupportRoute
   '/unmatched-payments': typeof AuthenticatedUnmatchedPaymentsRoute
   '/a/$token': typeof ATokenRoute
+  '/blog/$slug': typeof BlogSlugRoute
   '/book/$handle': typeof BookHandleRoute
   '/design/$token': typeof DesignTokenRoute
   '/e/$token': typeof ETokenRoute
@@ -669,6 +684,7 @@ export interface FileRoutesByTo {
   '/t/$token': typeof TTokenRoute
   '/tailors/$citySlug': typeof TailorsCitySlugRoute
   '/admin': typeof AdminIndexRoute
+  '/blog': typeof BlogIndexRoute
   '/passport': typeof PassportIndexRoute
   '/tailors': typeof TailorsIndexRoute
   '/clients/$clientId': typeof AuthenticatedClientsClientIdRoute
@@ -740,6 +756,7 @@ export interface FileRoutesById {
   '/_authenticated/support': typeof AuthenticatedSupportRoute
   '/_authenticated/unmatched-payments': typeof AuthenticatedUnmatchedPaymentsRoute
   '/a/$token': typeof ATokenRoute
+  '/blog/$slug': typeof BlogSlugRoute
   '/book/$handle': typeof BookHandleRoute
   '/design/$token': typeof DesignTokenRoute
   '/e/$token': typeof ETokenRoute
@@ -755,6 +772,7 @@ export interface FileRoutesById {
   '/t/$token': typeof TTokenRoute
   '/tailors/$citySlug': typeof TailorsCitySlugRoute
   '/admin/': typeof AdminIndexRoute
+  '/blog/': typeof BlogIndexRoute
   '/passport/': typeof PassportIndexRoute
   '/tailors/': typeof TailorsIndexRoute
   '/_authenticated/clients/$clientId': typeof AuthenticatedClientsClientIdRoute
@@ -826,6 +844,7 @@ export interface FileRouteTypes {
     | '/support'
     | '/unmatched-payments'
     | '/a/$token'
+    | '/blog/$slug'
     | '/book/$handle'
     | '/design/$token'
     | '/e/$token'
@@ -841,6 +860,7 @@ export interface FileRouteTypes {
     | '/t/$token'
     | '/tailors/$citySlug'
     | '/admin/'
+    | '/blog/'
     | '/passport/'
     | '/tailors/'
     | '/clients/$clientId'
@@ -906,6 +926,7 @@ export interface FileRouteTypes {
     | '/support'
     | '/unmatched-payments'
     | '/a/$token'
+    | '/blog/$slug'
     | '/book/$handle'
     | '/design/$token'
     | '/e/$token'
@@ -921,6 +942,7 @@ export interface FileRouteTypes {
     | '/t/$token'
     | '/tailors/$citySlug'
     | '/admin'
+    | '/blog'
     | '/passport'
     | '/tailors'
     | '/clients/$clientId'
@@ -991,6 +1013,7 @@ export interface FileRouteTypes {
     | '/_authenticated/support'
     | '/_authenticated/unmatched-payments'
     | '/a/$token'
+    | '/blog/$slug'
     | '/book/$handle'
     | '/design/$token'
     | '/e/$token'
@@ -1006,6 +1029,7 @@ export interface FileRouteTypes {
     | '/t/$token'
     | '/tailors/$citySlug'
     | '/admin/'
+    | '/blog/'
     | '/passport/'
     | '/tailors/'
     | '/_authenticated/clients/$clientId'
@@ -1056,6 +1080,7 @@ export interface RootRouteChildren {
   TermsRoute: typeof TermsRoute
   DotwellKnownAssetlinksDotjsonRoute: typeof DotwellKnownAssetlinksDotjsonRoute
   ATokenRoute: typeof ATokenRoute
+  BlogSlugRoute: typeof BlogSlugRoute
   BookHandleRoute: typeof BookHandleRoute
   DesignTokenRoute: typeof DesignTokenRoute
   ETokenRoute: typeof ETokenRoute
@@ -1066,6 +1091,7 @@ export interface RootRouteChildren {
   RTokenRoute: typeof RTokenRoute
   StyleTokenRoute: typeof StyleTokenRoute
   TTokenRoute: typeof TTokenRoute
+  BlogIndexRoute: typeof BlogIndexRoute
   ApiCronAskJaylorCleanupRoute: typeof ApiCronAskJaylorCleanupRoute
   ApiCronDigestRoute: typeof ApiCronDigestRoute
   ApiInternalPlatformAlertRoute: typeof ApiInternalPlatformAlertRoute
@@ -1426,6 +1452,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/admin/'
       preLoaderRoute: typeof AdminIndexRouteImport
       parentRoute: typeof AdminRoute
+    }
+    '/blog/': {
+      id: '/blog/'
+      path: '/blog'
+      fullPath: '/blog/'
+      preLoaderRoute: typeof BlogIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/blog/$slug': {
+      id: '/blog/$slug'
+      path: '/blog/$slug'
+      fullPath: '/blog/$slug'
+      preLoaderRoute: typeof BlogSlugRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/book/$handle': {
       id: '/book/$handle'
@@ -1814,6 +1854,7 @@ const rootRouteChildren: RootRouteChildren = {
   TermsRoute: TermsRoute,
   DotwellKnownAssetlinksDotjsonRoute: DotwellKnownAssetlinksDotjsonRoute,
   ATokenRoute: ATokenRoute,
+  BlogSlugRoute: BlogSlugRoute,
   BookHandleRoute: BookHandleRoute,
   DesignTokenRoute: DesignTokenRoute,
   ETokenRoute: ETokenRoute,
@@ -1824,6 +1865,7 @@ const rootRouteChildren: RootRouteChildren = {
   RTokenRoute: RTokenRoute,
   StyleTokenRoute: StyleTokenRoute,
   TTokenRoute: TTokenRoute,
+  BlogIndexRoute: BlogIndexRoute,
   ApiCronAskJaylorCleanupRoute: ApiCronAskJaylorCleanupRoute,
   ApiCronDigestRoute: ApiCronDigestRoute,
   ApiInternalPlatformAlertRoute: ApiInternalPlatformAlertRoute,

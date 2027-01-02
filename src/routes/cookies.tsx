@@ -18,6 +18,7 @@ export const Route = createFileRoute("/cookies")({
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
+    links: [{ rel: "canonical", href: "https://jaylor.com.ng/cookies" }],
   }),
   component: Cookies,
 });

@@ -30,6 +30,7 @@ export const Route = createFileRoute("/best-tailoring-apps-nigeria")({
       { property: "og:type", content: "article" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
+    links: [{ rel: "canonical", href: "https://jaylor.com.ng/best-tailoring-apps-nigeria" }],
     scripts: [
       {
         type: "application/ld+json",
