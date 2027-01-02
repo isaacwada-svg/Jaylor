@@ -25,6 +25,8 @@ import { HealthTab } from "@/components/jaylor/admin/health-tab";
 import { BillingTab } from "@/components/jaylor/admin/billing-tab";
 import { ErrorsTab } from "@/components/jaylor/admin/errors-tab";
 import { TeamTab } from "@/components/jaylor/admin/team-tab";
+import { ProspectsTab } from "@/components/jaylor/admin/prospects-tab";
+import type { TeamRole } from "@/components/jaylor/admin/team-tab";
 
 export const Route = createFileRoute("/admin/")({
   staticData: { sitemap: false },
@@ -45,6 +47,7 @@ const TAB_TITLES: Record<AdminTab, string> = {
   messaging: "Messaging",
   "ai-usage": "AI usage",
   leads: "Leads",
+  prospects: "Prospects",
   directory: "Directory",
   audit: "Audit log",
   errors: "Errors",
@@ -90,6 +93,12 @@ function Admin() {
   });
   const isSuperAdmin = myRole === "super_admin";
   const isReadOnly = myRole === "support";
+  const canSeeProspects =
+    isSuperAdmin ||
+    myRole === "admin" ||
+    myRole === "growth_admin" ||
+    myRole === "sales_rep" ||
+    myRole === "customer_success";
 
   if (!authChecked || adminCheckLoading) {
     return <div className="min-h-screen bg-background" />;
@@ -110,10 +119,12 @@ function Admin() {
   }
 
   const tab: AdminTab =
-    tabParam === "team" && !isSuperAdmin ? "overview" : (tabParam ?? "overview");
+    (tabParam === "team" && !isSuperAdmin) || (tabParam === "prospects" && !canSeeProspects)
+      ? "overview"
+      : (tabParam ?? "overview");
 
   return (
-    <AdminShell active={tab} isSuperAdmin={isSuperAdmin}>
+    <AdminShell active={tab} isSuperAdmin={isSuperAdmin} myRole={myRole as TeamRole | null}>
       <div className="mx-auto w-full max-w-6xl">
         {tab !== "overview" && <AdminPageTitle>{TAB_TITLES[tab]}</AdminPageTitle>}
         <Tabs value={tab}>
@@ -145,6 +156,11 @@ function Admin() {
           <TabsContent value="leads" className="mt-0">
             <LeadsTab />
           </TabsContent>
+          {canSeeProspects && (
+            <TabsContent value="prospects" className="mt-0">
+              <ProspectsTab myRole={myRole as TeamRole | null} />
+            </TabsContent>
+          )}
           <TabsContent value="directory" className="mt-0">
             <DirectoryTab readOnly={isReadOnly} />
           </TabsContent>

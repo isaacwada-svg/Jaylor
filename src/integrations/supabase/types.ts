@@ -4244,6 +4244,179 @@ export type Database = {
         }
         Relationships: []
       }
+      prospect_activities: {
+        Row: {
+          activity_type: string
+          created_at: string
+          created_by: string | null
+          id: string
+          occurred_at: string
+          prospect_id: string
+          summary: string
+        }
+        ComputedFields: never
+        Insert: {
+          activity_type: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          occurred_at?: string
+          prospect_id: string
+          summary: string
+        }
+        Update: {
+          activity_type?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          occurred_at?: string
+          prospect_id?: string
+          summary?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "prospect_activities_prospect_id_fkey"
+            columns: ["prospect_id"]
+            isOneToOne: false
+            referencedRelation: "prospects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      prospect_stage_history: {
+        Row: {
+          changed_by: string | null
+          created_at: string
+          from_stage: string | null
+          id: string
+          prospect_id: string
+          to_stage: string
+        }
+        ComputedFields: never
+        Insert: {
+          changed_by?: string | null
+          created_at?: string
+          from_stage?: string | null
+          id?: string
+          prospect_id: string
+          to_stage: string
+        }
+        Update: {
+          changed_by?: string | null
+          created_at?: string
+          from_stage?: string | null
+          id?: string
+          prospect_id?: string
+          to_stage?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "prospect_stage_history_prospect_id_fkey"
+            columns: ["prospect_id"]
+            isOneToOne: false
+            referencedRelation: "prospects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      prospects: {
+        Row: {
+          acquisition_channel: string | null
+          assigned_to: string | null
+          business_name: string
+          business_size: string | null
+          business_type: string | null
+          contact_name: string | null
+          converted_at: string | null
+          created_at: string
+          created_by: string | null
+          current_tools: string | null
+          email: string | null
+          id: string
+          lead_id: string | null
+          linked_store_id: string | null
+          location: string | null
+          lost_reason: string | null
+          notes: string | null
+          phone: string | null
+          score: number | null
+          stage: string
+          stage_changed_at: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          acquisition_channel?: string | null
+          assigned_to?: string | null
+          business_name: string
+          business_size?: string | null
+          business_type?: string | null
+          contact_name?: string | null
+          converted_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          current_tools?: string | null
+          email?: string | null
+          id?: string
+          lead_id?: string | null
+          linked_store_id?: string | null
+          location?: string | null
+          lost_reason?: string | null
+          notes?: string | null
+          phone?: string | null
+          score?: number | null
+          stage?: string
+          stage_changed_at?: string
+          updated_at?: string
+        }
+        Update: {
+          acquisition_channel?: string | null
+          assigned_to?: string | null
+          business_name?: string
+          business_size?: string | null
+          business_type?: string | null
+          contact_name?: string | null
+          converted_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          current_tools?: string | null
+          email?: string | null
+          id?: string
+          lead_id?: string | null
+          linked_store_id?: string | null
+          location?: string | null
+          lost_reason?: string | null
+          notes?: string | null
+          phone?: string | null
+          score?: number | null
+          stage?: string
+          stage_changed_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "prospects_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "prospects_linked_store_id_fkey"
+            columns: ["linked_store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "prospects_linked_store_id_fkey"
+            columns: ["linked_store_id"]
+            isOneToOne: false
+            referencedRelation: "stores_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       quotes: {
         Row: {
           client_id: string
