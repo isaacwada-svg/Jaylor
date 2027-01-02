@@ -2,9 +2,9 @@ import * as React from 'react'
 import { render } from '@react-email/render'
 import { TEMPLATES } from './registry'
 
-// Server-only: sends through the Resend connector gateway. Never import from client components.
+// Server-only: sends through Resend directly. Never import from client components.
 
-const GATEWAY_URL = 'https://connector-gateway.lovable.dev/resend'
+const RESEND_API_URL = 'https://api.resend.com/emails'
 const FROM = 'Jaylor <info@jaylor.com.ng>'
 
 export type SendTemplateEmailResult =
@@ -23,9 +23,7 @@ export async function sendTemplateEmail(
   to: string,
   options: SendTemplateEmailOptions = {}
 ): Promise<SendTemplateEmailResult> {
-  const lovableKey = process.env['LOVABLE_API_KEY']
   const resendKey = process.env['RESEND_API_KEY']
-  if (!lovableKey) throw new Error('LOVABLE_API_KEY is not configured')
   if (!resendKey) throw new Error('RESEND_API_KEY is not configured')
 
   const template = TEMPLATES[templateName]
@@ -45,12 +43,11 @@ export async function sendTemplateEmail(
   const subject =
     typeof template.subject === 'function' ? template.subject(templateData) : template.subject
 
-  const response = await fetch(`${GATEWAY_URL}/emails`, {
+  const response = await fetch(RESEND_API_URL, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      Authorization: `Bearer ${lovableKey}`,
-      'X-Connection-Api-Key': resendKey,
+      Authorization: `Bearer ${resendKey}`,
       ...(options.idempotencyKey ? { 'Idempotency-Key': options.idempotencyKey } : {}),
     },
     body: JSON.stringify({

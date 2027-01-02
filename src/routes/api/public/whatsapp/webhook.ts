@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { verifyWebhookRequest } from "@lovable.dev/webhooks-js";
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { applyMessageStatus, extractStatuses } from "@/lib/whatsapp-send.server";
 import { issueLoginCode, touchContactWindow } from "@/lib/portal-login.server";
 import { tryConsumeAiDesignVerification } from "@/lib/ai-design-verification.server";
@@ -13,6 +13,37 @@ function extractMessages(payload: unknown): InboundMessage[] {
     }
   )?.entry?.[0]?.changes?.[0]?.value;
   return value?.messages ?? [];
+}
+
+function classifyEvent(
+  payload: unknown,
+): "whatsapp.status" | "whatsapp.message" | "whatsapp.other" {
+  const value = (
+    payload as {
+      entry?: Array<{
+        changes?: Array<{ value?: { statuses?: unknown[]; messages?: unknown[] } }>;
+      }>;
+    }
+  )?.entry?.[0]?.changes?.[0]?.value;
+  if (value?.statuses?.length) return "whatsapp.status";
+  if (value?.messages?.length) return "whatsapp.message";
+  return "whatsapp.other";
+}
+
+/** Verifies Meta's `X-Hub-Signature-256: sha256=<hex>` HMAC over the raw request body. */
+function verifyMetaSignature(
+  rawBody: string,
+  signatureHeader: string | null,
+  appSecret: string,
+): boolean {
+  if (!signatureHeader) return false;
+  const [scheme, hex] = signatureHeader.split("=");
+  if (scheme !== "sha256" || !hex) return false;
+  const expected = createHmac("sha256", appSecret).update(rawBody).digest("hex");
+  const expectedBytes = Buffer.from(expected, "hex");
+  const givenBytes = Buffer.from(hex, "hex");
+  if (expectedBytes.length !== givenBytes.length) return false;
+  return timingSafeEqual(expectedBytes, givenBytes);
 }
 
 const LOGIN_INTENT = /(jaylor\s*login|sign\s*in|log\s*in|my\s*code|code)/i;
@@ -43,27 +74,40 @@ export const Route = createFileRoute("/api/public/whatsapp/webhook")({
   staticData: { sitemap: false },
   server: {
     handlers: {
+      // Meta calls this once, with a verify token you choose, when you set or
+      // change the webhook URL in the Meta App dashboard.
+      GET: async ({ request }) => {
+        const verifyToken = process.env["WHATSAPP_WEBHOOK_VERIFY_TOKEN"];
+        const url = new URL(request.url);
+        const mode = url.searchParams.get("hub.mode");
+        const token = url.searchParams.get("hub.verify_token");
+        const challenge = url.searchParams.get("hub.challenge");
+        if (!verifyToken || mode !== "subscribe" || token !== verifyToken || !challenge) {
+          return new Response("Forbidden", { status: 403 });
+        }
+        return new Response(challenge);
+      },
       POST: async ({ request }) => {
-        const secret = process.env["WHATSAPP_API_KEY"];
-        if (!secret) return new Response("Not configured", { status: 500 });
+        const appSecret = process.env["WHATSAPP_APP_SECRET"];
+        if (!appSecret) return new Response("Not configured", { status: 500 });
 
-        const verified = await verifyWebhookRequest({
-          req: request,
-          secret,
-          maxBodyBytes: 4 * 1024 * 1024,
-        }).catch(() => null);
-        if (!verified) return new Response("Invalid signature", { status: 401 });
-
-        const deliveryId = request.headers.get("X-Lovable-Delivery");
-        const event = request.headers.get("X-Lovable-Event");
-        if (!deliveryId || !event) return new Response("Missing headers", { status: 400 });
+        const rawBody = await request.text();
+        const signature = request.headers.get("X-Hub-Signature-256");
+        if (!verifyMetaSignature(rawBody, signature, appSecret)) {
+          return new Response("Invalid signature", { status: 401 });
+        }
 
         let payload: unknown;
         try {
-          payload = JSON.parse(verified.body ?? "{}");
+          payload = JSON.parse(rawBody);
         } catch {
           return new Response("Invalid body", { status: 400 });
         }
+
+        // Meta has no single delivery-id header, so hash the verified raw body --
+        // this dedupes exact retries the same way the delivery id used to.
+        const deliveryId = createHash("sha256").update(rawBody).digest("hex");
+        const event = classifyEvent(payload);
 
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 

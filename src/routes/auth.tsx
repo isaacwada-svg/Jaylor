@@ -1,8 +1,7 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { lovable } from "@/integrations/lovable/index";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
@@ -120,6 +119,20 @@ function AuthPage() {
           : "Sign in | Jaylor";
   }, [mode]);
 
+  const goToPostAuthDestination = useCallback(() => {
+    let pendingInviteToken: string | null = null;
+    try {
+      pendingInviteToken = sessionStorage.getItem(PENDING_INVITE_KEY);
+    } catch {
+      // ignore storage failures
+    }
+    if (pendingInviteToken) {
+      navigate({ to: "/join/$token", params: { token: pendingInviteToken } });
+      return;
+    }
+    navigate({ to: "/dashboard" });
+  }, [navigate]);
+
   useEffect(() => {
     const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === "PASSWORD_RECOVERY") setRecovery(true);
@@ -131,10 +144,13 @@ function AuthPage() {
             .from("phone_directory")
             .upsert({ phone, user_id: session.user.id }, { onConflict: "phone" });
         }
+        // Google sign-in redirects the whole page back here once Supabase has
+        // the session, so this is also where that flow continues on afterward.
+        goToPostAuthDestination();
       }
     });
     return () => sub.subscription.unsubscribe();
-  }, []);
+  }, [goToPostAuthDestination]);
 
   async function handleResetRequest(event: React.FormEvent) {
     event.preventDefault();
@@ -165,20 +181,6 @@ function AuthPage() {
     } finally {
       setBusy(false);
     }
-  }
-
-  function goToPostAuthDestination() {
-    let pendingInviteToken: string | null = null;
-    try {
-      pendingInviteToken = sessionStorage.getItem(PENDING_INVITE_KEY);
-    } catch {
-      // ignore storage failures
-    }
-    if (pendingInviteToken) {
-      navigate({ to: "/join/$token", params: { token: pendingInviteToken } });
-      return;
-    }
-    navigate({ to: "/dashboard" });
   }
 
   async function performSignup() {
@@ -269,16 +271,17 @@ function AuthPage() {
 
   async function handleGoogle() {
     setBusy(true);
-    const result = await lovable.auth.signInWithOAuth("google", {
-      redirect_uri: window.location.origin,
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo: window.location.origin + "/auth" },
     });
-    if (result.error) {
+    if (error) {
       setBusy(false);
       toast.error(t("google_signin_failed"));
       return;
     }
-    if (result.redirected) return;
-    goToPostAuthDestination();
+    // On success this navigates the whole page to Google, then back to /auth
+    // once signed in -- the SIGNED_IN handler above takes it from there.
   }
 
   return (
@@ -491,7 +494,9 @@ function AuthPage() {
           )}
         </div>
 
-        <div className="mt-6 flex justify-center"><SupportLink className="h-12 max-w-full px-3" /></div>
+        <div className="mt-6 flex justify-center">
+          <SupportLink className="h-12 max-w-full px-3" />
+        </div>
         <p className="mt-6 text-center text-sm leading-6 text-muted-foreground">{COMPANY_LINE}</p>
       </div>
 
