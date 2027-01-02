@@ -111,3 +111,9 @@
 - [x] Removed "AI clip" lines, "(AI illustration)" text and every "Created with AI" caption from the homepage; captions now read "EST. 2026 • Built in Abuja for Nigerian tailors" and "Demo with sample data • Real Jaylor screens".
 - [x] Re-cut the three people clips (label burned into the pixels was cropped out) and regenerated cover images; cleaned files live in public/videos and the shareable copies in Files were replaced too.
 - [x] Publish requested for jaylor.com.ng (deployment timing is an estimate).
+
+## Requested 2026-12-27: SEO rebuild and owner-published blog
+- [x] Confirmed the preferred blog workflow: the owner writes and publishes articles in a private editor; no articles are invented.
+- [x] Created secure Cloud storage for drafts and published posts.
+- [ ] Add owner-only publishing controls, public article pages, structured article metadata, and dynamic sitemap entries.
+- [ ] Improve canonical/share metadata and missing-page responses; verify pages and access controls before reporting.
