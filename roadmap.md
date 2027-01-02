@@ -118,9 +118,13 @@
 - [ ] Add owner-only publishing controls, public article pages, structured article metadata, and dynamic sitemap entries.
 - [ ] Improve canonical/share metadata and missing-page responses; verify pages and access controls before reporting.
 
-## Requested 2027-01-01: Growth Administration Portal and Sales CRM (Stage 1-2)
+## Requested 2027-01-01: Growth Administration Portal and Sales CRM (Stage 1-4)
 - [x] Stage 1: refactored the 2,536-line admin dashboard into 14 modular tab files with zero behavior change, verified by build/typecheck/lint.
 - [x] Stage 1: extended the platform team role model from 3 roles to 8 (added Growth Admin, Sales Representative, Customer Success Representative, Partnership Manager, Academy Administrator), enforced server-side via RLS, with a matching Team-tab role picker.
 - [x] Stage 2: added a `prospects` sales pipeline extending the existing `leads` table (not discarding it) — identified → contacted → demonstrated → onboarding → activated → converted, plus a `lost` state, with an automatic stage-history audit trail and a logged activity timeline.
 - [x] Stage 2: new Prospects admin tab (Kanban board + table view, detail panel, add-prospect form), visible only to the roles whose RLS policies actually grant access (sales reps see only prospects assigned to them, etc).
-- [ ] Remaining limitations: no scoring engine, no "Today's Actions", no channel analytics, no CSV import/export — all explicitly deferred to later stages as planned.
+- [x] Stage 3: follow-up scheduling (auto-cleared on conversion/loss) and a "Today" workspace (due/overdue follow-ups, unassigned prospects).
+- [x] Stage 3: configurable rule-based prospect scoring — growth staff define the rules and point values (none invented here); a bulk recompute action refreshes scores after rule changes.
+- [x] Stage 4: new Growth admin tab (super_admin/admin/growth_admin only) — real MRR from actual plan pricing on active, non-trial, non-internal stores (clearly separate from one-time garment-order payments), an acquisition funnel, a per-channel conversion breakdown, and a sales-performance leaderboard.
+- [x] Stage 4: CAC is reported as "insufficient data" rather than invented — no marketing/acquisition spend is tracked anywhere in Jaylor yet.
+- [ ] Remaining limitations: no CSV import/export — explicitly deferred to the final stage as planned.
