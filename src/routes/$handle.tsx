@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Copy, MessageCircle } from "lucide-react";
@@ -38,6 +38,10 @@ export const Route = createFileRoute("/$handle")({
     const { data: storeLanguage } = await supabase.rpc("get_store_language_by_slug", {
       p_slug: params.handle,
     });
+    // stores.language is NOT NULL, so a null result here means no store has
+    // this slug at all -- without this, every random /anything URL rendered
+    // a client-side "not found" message but still served HTTP 200.
+    if (storeLanguage == null) throw notFound();
     const language = await resolveLanguage({ data: { urlLang: deps.lang, storeLanguage } });
     const resources = await loadNamespaces(language, ["common", "storefront"]);
     return { language, resources };
